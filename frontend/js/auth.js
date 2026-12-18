@@ -1,7 +1,7 @@
 const CONFIG = {
   REGION: "ap-south-1",
-  COGNITO_CLIENT_ID: "YOUR_COGNITO_CLIENT_ID",
-  API_BASE_URL: "YOUR_API_GATEWAY_URL",
+  COGNITO_CLIENT_ID: "1703ucmjmrq46td9fv7ggp6cdd",
+  API_BASE_URL: "https://r0hbttwap2.execute-api.ap-south-1.amazonaws.com/dev",
 };
 
 const COGNITO_ENDPOINT = `https://cognito-idp.${CONFIG.REGION}.amazonaws.com/`;
