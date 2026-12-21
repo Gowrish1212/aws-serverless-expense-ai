@@ -63,22 +63,23 @@ resource "aws_iam_role_policy" "lambda_least_privilege" {
         Resource = "${aws_s3_bucket.receipts.arn}/*"
       },
       {
-        {
-        Sid      = "BedrockInvoke"
-        Effect   = "Allow"
-        Action   = ["bedrock:InvokeModel"]
+        Sid    = "KMSAccess"
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt",
+          "kms:Encrypt",
+          "kms:GenerateDataKey"
+        ]
+        Resource = aws_kms_key.app_key.arn
+      },
+      {
+        Sid    = "BedrockInvoke"
+        Effect = "Allow"
+        Action = ["bedrock:InvokeModel"]
         Resource = [
           "arn:aws:bedrock:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:inference-profile/${var.bedrock_model_id}",
           "arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0"
         ]
-      },
-        Resource = aws_kms_key.app_key.arn
-      },
-      {
-        Sid      = "BedrockInvoke"
-        Effect   = "Allow"
-        Action   = ["bedrock:InvokeModel"]
-        Resource = "arn:aws:bedrock:${data.aws_region.current.name}::foundation-model/${var.bedrock_model_id}"
       },
       {
         Sid    = "SQSReports"
