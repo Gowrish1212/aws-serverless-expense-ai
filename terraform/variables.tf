@@ -19,5 +19,5 @@ variable "environment" {
 variable "bedrock_model_id" {
   description = "Amazon Bedrock foundation model ID for spending insights"
   type        = string
-  default     = "amazon.nova-micro-v1:0"
+  default     = "apac.amazon.nova-micro-v1:0"
 }
