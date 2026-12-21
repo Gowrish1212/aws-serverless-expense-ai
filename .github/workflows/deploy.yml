@@ -43,3 +43,13 @@ jobs:
 
       - name: Terraform Apply
         run: terraform apply -auto-approve -input=false
+
+      - name: Sync Frontend to S3
+        run: |
+          BUCKET=$(terraform output -raw frontend_bucket_name)
+          aws s3 sync ../frontend/ s3://$BUCKET/ --delete
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          DIST_ID=$(terraform output -raw cloudfront_distribution_id)
+          aws cloudfront create-invalidation --distribution-id $DIST_ID --paths "/*"
