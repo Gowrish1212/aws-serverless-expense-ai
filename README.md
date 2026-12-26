@@ -45,7 +45,7 @@ A full-stack, serverless personal finance web application deployed on AWS (`ap-s
 ### Web Application
 
 #### 1. Live Dashboard
-![Live Dashboard](screenshots/01-live-dashboard.jpg)
+![Live Dashboard](screenshots/01-live-dashboard.png)
 *Displays the live CloudFront web app with monthly summary cards (Monthly Income, Monthly Expenses, and Net Savings in ₹) and the **Add Transaction** form supporting optional receipt file uploads.*
 
 #### 2. AI Financial Insights
