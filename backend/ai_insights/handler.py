@@ -1,15 +1,21 @@
 import json
 import os
+import urllib.error
+import urllib.request
 from collections import defaultdict
 import boto3
 from boto3.dynamodb.conditions import Key
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "expense-ai-dev-table")
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "bedrock").strip().lower()
 BEDROCK_MODEL_ID = os.environ.get("BEDROCK_MODEL_ID", "apac.amazon.nova-micro-v1:0")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
 dynamodb = boto3.resource("dynamodb")
 table = dynamodb.Table(TABLE_NAME)
 bedrock = boto3.client("bedrock-runtime")
+
 
 def _response(status_code, body):
     return {
@@ -84,6 +90,47 @@ def _ask_bedrock(prompt_text):
     return result["output"]["message"]["content"][0]["text"]
 
 
+def _ask_gemini(prompt_text):
+    if not GEMINI_API_KEY:
+        raise ValueError("GEMINI_API_KEY environment variable is not set")
+
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent"
+    )
+    payload = {
+        "contents": [
+            {"parts": [{"text": prompt_text}]}
+        ],
+        "generationConfig": {
+            "temperature": 0.4,
+            "maxOutputTokens": 450,
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+            return result["candidates"][0]["content"]["parts"][0]["text"]
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode("utf-8", errors="ignore")
+        raise RuntimeError(f"Gemini API error ({e.code}): {error_body}")
+
+
+def _generate_insight(prompt_text):
+    if AI_PROVIDER == "gemini":
+        return _ask_gemini(prompt_text)
+    return _ask_bedrock(prompt_text)
+
+
 def lambda_handler(event, context):
     method = event.get("httpMethod", "")
     if method == "OPTIONS":
@@ -115,7 +162,7 @@ def lambda_handler(event, context):
                 f"Spending Summary:\n{json.dumps(summary, indent=2)}"
             )
 
-        insight = _ask_bedrock(prompt)
+        insight = _generate_insight(prompt)
         return _response(200, {"summary": summary, "insight": insight})
 
     except Exception as exc:
